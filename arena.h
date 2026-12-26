@@ -43,4 +43,20 @@
 
 #endif
 
+static inline void *arena_memdup(arena_t *arena, const void *source, size_t size)
+{
+    typedef unsigned char byte_t;
+    void *copy = arena_array_nz(arena, byte_t, size);
+    if (copy && size)
+    {
+        const byte_t *source_pointer = (const byte_t *)source;
+        byte_t *destination_pointer = (byte_t *)copy;
+        for (size_t element = 0; element < size; ++element)
+        {
+            destination_pointer[element] = source_pointer[element];
+        }
+    }
+    return copy;
+}
+
 #endif // !ARENA_H

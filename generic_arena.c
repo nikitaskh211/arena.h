@@ -6,8 +6,6 @@
 #define MIN(a, b) (((a) < (b)) ? (a) : (b))
 #define MAX(a, b) (((a) > (b)) ? (a) : (b))
 
-#define ALIGN_UP_POW2(n, p) (((size_t)(n) + (size_t)(p) - 1) & (~((size_t)(p) - 1)))
-
 struct generic_arena
 {
     size_t capacity;
@@ -24,11 +22,11 @@ struct generic_arena
 };
 
 #define GENERIC_ARENA_START_POSITION (sizeof(generic_arena_t))
-#define GENERIC_ARENA_ALIGN (sizeof(void *))
+#define GENERIC_ARENA_ALIGN 16
 
 generic_arena_t *generic_arena_create(size_t capacity)
 {
-    if (capacity > SIZE_MAX - GENERIC_ARENA_START_POSITION)
+    if (capacity == 0 || capacity > SIZE_MAX - GENERIC_ARENA_START_POSITION)
     {
         return NULL;
     }
@@ -65,13 +63,15 @@ void generic_arena_destroy(generic_arena_t *arena)
 void *generic_arena_push_impl(generic_arena_t *arena, size_t size, int zeroed)
 {
     size_t end = GENERIC_ARENA_START_POSITION + arena->capacity;
-    size_t aligned_position = ALIGN_UP_POW2(arena->position, GENERIC_ARENA_ALIGN);
-    if (aligned_position > end || size > end - aligned_position)
+    uintptr_t address = (uintptr_t)arena + arena->position;
+    size_t padding = (size_t)(0 - address) & (GENERIC_ARENA_ALIGN - 1);
+    size_t avalible = end - arena->position;
+    if (padding > avalible || size > avalible - padding)
     {
         return NULL;
     }
-    arena->position = aligned_position + size;
-    unsigned char *out = (unsigned char *)arena + aligned_position;
+    unsigned char *out = (unsigned char *)arena + arena->position + padding;
+    arena->position += padding + size;
     if (zeroed)
     {
         for (size_t element = 0; element < size; ++element)

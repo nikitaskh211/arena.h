@@ -28,7 +28,7 @@ struct paged_arena
 };
 
 #define PAGED_ARENA_START_POSITION (sizeof(paged_arena_t))
-#define PAGED_ARENA_ALIGN (sizeof(void *))
+#define PAGED_ARENA_ALIGN 16
 
 #ifdef _WIN32
 
@@ -106,8 +106,12 @@ paged_arena_t *paged_arena_create(size_t reserve_size, size_t commit_size)
     {
         return NULL;
     }
-    unsigned int page_size = os_get_page_size();
-    reserve_size = ALIGN_UP_POW2(reserve_size, page_size);
+    size_t page_size = (size_t)os_get_page_size();
+    if (reserve_size > SIZE_MAX - PAGED_ARENA_START_POSITION - page_size)
+    {
+        return NULL;
+    }
+    reserve_size = ALIGN_UP_POW2(PAGED_ARENA_START_POSITION + reserve_size, page_size);
     commit_size = MIN(commit_size, reserve_size);
     commit_size = ALIGN_UP_POW2(commit_size, page_size);
     /**
@@ -193,13 +197,13 @@ size_t paged_arena_position(paged_arena_t *arena)
     return arena->position;
 }
 
-void paged_arena_pop(paged_arena_t *arena, size_t size)
+static void paged_arena_pop(paged_arena_t *arena, size_t size)
 {
     size = MIN(size, arena->position - PAGED_ARENA_START_POSITION);
     arena->position -= size;
 }
 
-static void paged_arena_pop_to(paged_arena_t *arena, size_t position)
+void paged_arena_pop_to(paged_arena_t *arena, size_t position)
 {
     size_t size = position < arena->position ? arena->position - position : 0;
     paged_arena_pop(arena, size);
