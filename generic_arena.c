@@ -1,5 +1,5 @@
 #include <stdint.h>
-#include <malloc.h>
+#include <stdlib.h>
 
 #include "./generic_arena.h"
 

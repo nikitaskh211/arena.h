@@ -19,6 +19,7 @@
 #define arena_pop generic_arena_pop
 #define arena_pop_to generic_arena_pop_to
 #define arena_reset generic_arena_reset
+#define arena_trim(arena) ((void)(arena), 1)
 
 #elif defined(USE_PAGED_ARENAS)
 
