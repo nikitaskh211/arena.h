@@ -13,33 +13,37 @@
 #define ARENA_DEFAULT_COMMIT KiB(64)
 #endif
 
-#define arena_t paged_arena_t
-#define arena_create(size) paged_arena_create((size), ARENA_DEFAULT_COMMIT)
-#define arena_destroy paged_arena_destroy
-#define arena_push paged_arena_push
-#define arena_push_nz paged_arena_push_nz
-#define arena_array paged_arena_array
-#define arena_array_nz paged_arena_array_nz
-#define arena_position paged_arena_position
-#define arena_pop_to paged_arena_pop_to
-#define arena_reset paged_arena_reset
-#define arena_trim paged_arena_trim
+typedef paged_arena_t arena_t;
+static inline arena_t *arena_create(size_t size) { return paged_arena_create((size), ARENA_DEFAULT_COMMIT); }
+static inline void arena_destroy(arena_t *arena) { paged_arena_destroy(arena); }
+#define arena_push(arena, T) ((T *)paged_arena_push_impl((arena), sizeof(T), 1))
+#define arena_push_nz(arena, T) ((T *)paged_arena_push_impl((arena), sizeof(T), 0))
+#define arena_array(arena, T, n) ((T *)paged_arena_array_impl((arena), sizeof(T), (n), 1))
+#define arena_array_nz(arena, T, n) ((T *)paged_arena_array_impl((arena), sizeof(T), (n), 0))
+static inline size_t arena_position(arena_t *arena) { return paged_arena_position(arena); }
+static inline void arena_pop_to(arena_t *arena, size_t position) { paged_arena_pop_to(arena, position); }
+static inline void arena_reset(arena_t *arena) { paged_arena_reset(arena); }
+static inline int arena_trim(arena_t *arena) { return paged_arena_trim(arena); }
 
 #else
 
 #include "./generic_arena.h"
 
-#define arena_t generic_arena_t
-#define arena_create generic_arena_create
-#define arena_destroy generic_arena_destroy
-#define arena_push generic_arena_push
-#define arena_push_nz generic_arena_push_nz
-#define arena_array generic_arena_array
-#define arena_array_nz generic_arena_array_nz
-#define arena_position generic_arena_position
-#define arena_pop_to generic_arena_pop_to
-#define arena_reset generic_arena_reset
-#define arena_trim(arena) ((void)(arena), 1)
+typedef generic_arena_t arena_t;
+static inline arena_t *arena_create(size_t size) { return generic_arena_create(size); };
+static inline void arena_destroy(arena_t *arena) { generic_arena_destroy(arena); }
+#define arena_push(arena, T) ((T *)generic_arena_push_impl((arena), sizeof(T), 1))
+#define arena_push_nz(arena, T) ((T *)generic_arena_push_impl((arena), sizeof(T), 0))
+#define arena_array(arena, T, n) ((T *)generic_arena_array_impl((arena), sizeof(T), (n), 1))
+#define arena_array_nz(arena, T, n) ((T *)generic_arena_array_impl((arena), sizeof(T), (n), 0))
+static inline size_t arena_position(arena_t *arena) { return generic_arena_position(arena); }
+static inline void arena_pop_to(arena_t *arena, size_t position) { generic_arena_pop_to(arena, position); }
+static inline void arena_reset(arena_t *arena) { generic_arena_reset(arena); }
+static inline int arena_trim(arena_t *arena)
+{
+    (void)arena;
+    return 1;
+}
 
 #endif
 

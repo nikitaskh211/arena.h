@@ -14,9 +14,4 @@ void paged_arena_pop_to(paged_arena_t *arena, size_t position);
 void paged_arena_reset(paged_arena_t *arena);
 int paged_arena_trim(paged_arena_t *arena);
 
-#define paged_arena_push(arena, T) ((T *)paged_arena_push_impl((arena), sizeof(T), 1))
-#define paged_arena_push_nz(arena, T) ((T *)paged_arena_push_impl((arena), sizeof(T), 0))
-#define paged_arena_array(arena, T, n) ((T *)paged_arena_array_impl((arena), sizeof(T), (n), 1))
-#define paged_arena_array_nz(arena, T, n) ((T *)paged_arena_array_impl((arena), sizeof(T), (n), 0))
-
 #endif // !PAGED_ARENA_H
