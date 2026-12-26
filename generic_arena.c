@@ -8,6 +8,24 @@
 
 #define ALIGN_UP_POW2(n, p) (((size_t)(n) + (size_t)(p) - 1) & (~((size_t)(p) - 1)))
 
+struct generic_arena
+{
+    size_t capacity;
+    size_t position;
+    /**
+     * Memory layout of the 'generic_arena' structure:
+     * +----------+----------+
+     * | capacity | position |
+     * +----------+----------+
+     * ^          ^          ^
+     * |          |          |
+     * 0  sizeof(size_t)  2*sizeof(size_t)
+     */
+};
+
+#define GENERIC_ARENA_START_POSITION (sizeof(generic_arena_t))
+#define GENERIC_ARENA_ALIGN (sizeof(void *))
+
 generic_arena_t *generic_arena_create(size_t capacity)
 {
     if (capacity > SIZE_MAX - GENERIC_ARENA_START_POSITION)
@@ -62,6 +80,11 @@ void *generic_arena_push_impl(generic_arena_t *arena, size_t size, int zeroed)
         }
     }
     return out;
+}
+
+size_t generic_arena_position(generic_arena_t *arena)
+{
+    return arena->position;
 }
 
 void generic_arena_pop(generic_arena_t *arena, size_t size)

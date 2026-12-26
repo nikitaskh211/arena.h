@@ -7,34 +7,54 @@
 
 #define ALIGN_UP_POW2(n, p) (((size_t)(n) + (size_t)(p) - 1) & (~((size_t)(p) - 1)))
 
+struct paged_arena
+{
+    size_t reserve_size;
+    size_t commit_size;
+    size_t position;
+    size_t commit_position;
+    /**
+     * Memory layout of the 'paged_arena' structure:
+     * +--------------+-------------+----------+-----------------+
+     * | reserve_size | commit_size | position | commit_position |
+     * +--------------+-------------+----------+-----------------+
+     * ^              ^             ^          ^                 ^
+     * |              |             |          |                 |
+     * 0  sizeof(size_t)  2*sizeof(size_t)  3*sizeof(size_t)  4*sizeof(size_t)
+     */
+};
+
+#define PAGED_ARENA_START_POSITION (sizeof(paged_arena_t))
+#define PAGED_ARENA_ALIGN (sizeof(void *))
+
 #ifdef _WIN32
 
 #include <Windows.h>
 
-int os_get_page_size(void)
+static int os_get_page_size(void)
 {
     SYSTEM_INFO system_info = {0};
     GetSystemInfo(&system_info);
     return system_info.dwPageSize;
 }
 
-void *os_memory_reserve(size_t size)
+static void *os_memory_reserve(size_t size)
 {
     return VirtualAlloc(NULL, size, MEM_RESERVE, PAGE_READWRITE);
 }
 
-int os_memory_commit(void *pointer, size_t size)
+static int os_memory_commit(void *pointer, size_t size)
 {
     void *out = VirtualAlloc(pointer, size, MEM_COMMIT, PAGE_READWRITE);
     return out != NULL;
 }
 
-int os_memory_decommit(void *pointer, size_t size)
+static int os_memory_decommit(void *pointer, size_t size)
 {
     return VirtualFree(pointer, size, MEM_DECOMMIT);
 }
 
-int os_memory_release(void *pointer, size_t size)
+static int os_memory_release(void *pointer, size_t size)
 {
     return VirtualFree(pointer, 0, MEM_RELEASE);
 }
@@ -114,4 +134,43 @@ void *paged_arena_push_impl(paged_arena_t *arena, size_t size, int zeroed)
         }
     }
     return out;
+}
+
+size_t paged_arena_position(paged_arena_t *arena)
+{
+    return arena->position;
+}
+
+void paged_arena_pop(paged_arena_t *arena, size_t size)
+{
+    size = MIN(size, arena->position - PAGED_ARENA_START_POSITION);
+    arena->position -= size;
+}
+
+void paged_arena_pop_to(paged_arena_t *arena, size_t position)
+{
+    size_t size = position < arena->position ? arena->position - position : 0;
+    paged_arena_pop(arena, size);
+}
+
+void paged_arena_reset(paged_arena_t *arena)
+{
+    paged_arena_pop_to(arena, PAGED_ARENA_START_POSITION);
+}
+
+int paged_arena_trim(paged_arena_t *arena)
+{
+    size_t keep = arena->position + arena->commit_size - 1;
+    keep -= keep % arena->commit_size;
+    if (keep >= arena->commit_position)
+    {
+        return 1;
+    }
+    unsigned char *memory = (unsigned char *)arena + keep;
+    if (!os_memory_decommit(memory, arena->commit_position - keep))
+    {
+        return 0;
+    }
+    arena->commit_position = keep;
+    return 1;
 }
