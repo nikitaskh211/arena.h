@@ -1,3 +1,5 @@
+#define _DEFAULT_SOURCE
+
 #include <stdint.h>
 #include <stdlib.h>
 
@@ -60,10 +62,50 @@ static int os_memory_release(void *pointer, size_t size)
     return VirtualFree(pointer, 0, MEM_RELEASE);
 }
 
+#elif defined(__linux__) || defined(__APPLE__) || defined(__FreeBSD__)
+
+#include <sys/mman.h>
+#include <unistd.h>
+
+static int os_get_page_size(void)
+{
+    return (int)sysconf(_SC_PAGESIZE);
+}
+
+static void *os_memory_reserve(size_t size)
+{
+    void *out = mmap(NULL, size, PROT_NONE, MAP_PRIVATE | MAP_ANON, -1, 0);
+    return out == MAP_FAILED ? NULL : out;
+}
+
+static int os_memory_commit(void *pointer, size_t size)
+{
+    return mprotect(pointer, size, PROT_READ | PROT_WRITE) == 0;
+}
+
+static int os_memory_decommit(void *pointer, size_t size)
+{
+    void *out = mmap(pointer, size, PROT_NONE, MAP_PRIVATE | MAP_ANON | MAP_FIXED, -1, 0);
+    return out != MAP_FAILED;
+}
+
+static int os_memory_release(void *pointer, size_t size)
+{
+    return munmap(pointer, size) == 0;
+}
+
+#else
+
+#error "paged_arena: unsupported platform"
+
 #endif
 
 paged_arena_t *paged_arena_create(size_t reserve_size, size_t commit_size)
 {
+    if (reserve_size == 0 || commit_size == 0)
+    {
+        return NULL;
+    }
     unsigned int page_size = os_get_page_size();
     reserve_size = ALIGN_UP_POW2(reserve_size, page_size);
     commit_size = MIN(commit_size, reserve_size);
