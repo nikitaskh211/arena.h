@@ -82,6 +82,15 @@ void *generic_arena_push_impl(generic_arena_t *arena, size_t size, int zeroed)
     return out;
 }
 
+void *generic_arena_array_impl(generic_arena_t *arena, size_t element_size, size_t count, int zeroed)
+{
+    if (element_size && count > SIZE_MAX / element_size)
+    {
+        return NULL;
+    }
+    return generic_arena_push_impl(arena, count * element_size, zeroed);
+}
+
 size_t generic_arena_position(generic_arena_t *arena)
 {
     return arena->position;

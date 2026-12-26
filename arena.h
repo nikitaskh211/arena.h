@@ -20,7 +20,7 @@
 #define arena_push_nz paged_arena_push_nz
 #define arena_array paged_arena_array
 #define arena_array_nz paged_arena_array_nz
-#define arenna_position paged_arena_position
+#define arena_position paged_arena_position
 #define arena_pop_to paged_arena_pop_to
 #define arena_reset paged_arena_reset
 #define arena_trim paged_arena_trim

@@ -179,6 +179,15 @@ void *paged_arena_push_impl(paged_arena_t *arena, size_t size, int zeroed)
     return out;
 }
 
+void *paged_arena_array_impl(paged_arena_t *arena, size_t element_size, size_t count, int zeroed)
+{
+    if (element_size && count > SIZE_MAX / element_size)
+    {
+        return NULL;
+    }
+    return paged_arena_push_impl(arena, count * element_size, zeroed);
+}
+
 size_t paged_arena_position(paged_arena_t *arena)
 {
     return arena->position;
