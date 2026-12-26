@@ -190,7 +190,7 @@ void paged_arena_pop(paged_arena_t *arena, size_t size)
     arena->position -= size;
 }
 
-void paged_arena_pop_to(paged_arena_t *arena, size_t position)
+static void paged_arena_pop_to(paged_arena_t *arena, size_t position)
 {
     size_t size = position < arena->position ? arena->position - position : 0;
     paged_arena_pop(arena, size);

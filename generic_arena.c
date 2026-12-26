@@ -87,7 +87,7 @@ size_t generic_arena_position(generic_arena_t *arena)
     return arena->position;
 }
 
-void generic_arena_pop(generic_arena_t *arena, size_t size)
+static void generic_arena_pop(generic_arena_t *arena, size_t size)
 {
     size = MIN(size, arena->position - GENERIC_ARENA_START_POSITION);
     arena->position -= size;
