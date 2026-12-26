@@ -1,5 +1,5 @@
-#include <string.h>
 #include <stdint.h>
+#include <malloc.h>
 
 #include "./generic_arena.h"
 
@@ -21,7 +21,7 @@ generic_arena_t *generic_arena_create(size_t capacity)
      * +----------+----------+--------------------------------------+
      * ^          ^          ^                                      ^
      * |          |          |                                      |
-     * 0  sizeof(size_t)  sizeof(arena_t)  sizeof(arena_t) + capacity
+     * 0  sizeof(size_t)  2*sizeof(size_t)  2*sizeof(size_t) + capacity
      */
     generic_arena_t *arena = (generic_arena_t *)malloc(GENERIC_ARENA_START_POSITION + capacity);
     if (!arena)
@@ -38,7 +38,10 @@ generic_arena_t *generic_arena_create(size_t capacity)
 
 void generic_arena_destroy(generic_arena_t *arena)
 {
-    free(arena);
+    if (arena)
+    {
+        free(arena);
+    }
 }
 
 void *generic_arena_push_impl(generic_arena_t *arena, size_t size, int zeroed)
@@ -53,7 +56,10 @@ void *generic_arena_push_impl(generic_arena_t *arena, size_t size, int zeroed)
     unsigned char *out = (unsigned char *)arena + aligned_position;
     if (zeroed)
     {
-        memset(out, 0, size);
+        for (size_t element = 0; element < size; ++element)
+        {
+            out[element] = 0;
+        }
     }
     return out;
 }
