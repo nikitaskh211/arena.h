@@ -12,11 +12,11 @@ typedef struct arena_s arena_t;
 arena_t *arena_create(size_t capacity);
 void arena_destroy(arena_t *arena);
 void *arena_push_impl(arena_t *arena, size_t size, int zeroed);
+int arena_trim(arena_t *arena);
 void *arena_array_impl(arena_t *arena, size_t element_size, size_t count, int zeroed);
 size_t arena_position(const arena_t *arena);
 void arena_pop_to(arena_t *arena, size_t position);
 void arena_reset(arena_t *arena);
-int arena_trim(arena_t *arena);
 
 #define arena_push(arena, T) ((T *)arena_push_impl((arena), sizeof(T), 1))
 #define arena_push_nz(arena, T) ((T *)arena_push_impl((arena), sizeof(T), 0))

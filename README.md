@@ -36,20 +36,37 @@ gcc -std=c11 main.c arena.c                        # malloc backend
 gcc -std=c11 -DUSE_PAGED_ARENAS main.c arena.c     # virtual memory backend
 ```
 
-Define the flag for every file in the build, not in a single source file.
+Define `USE_PAGED_ARENAS` when compiling `arena.c`.
+
+### Options
+
+Set these when compiling `arena.c`:
+
+| Macro | Default | Meaning |
+|---|---|---|
+| `ARENA_ALIGN_POWER` | `4` | alignment is `2^ARENA_ALIGN_POWER` bytes |
+| `ARENA_DEFAULT_COMMIT` | `KiB(64)` | commit step of the paged backend |
+
+```sh
+gcc -std=c11 -DARENA_ALIGN_POWER=5 main.c arena.c
+```
 
 ## API
 
 | Call | What it does |
 |---|---|
-| `arena_create(size)` / `arena_destroy(a)` | create or free an arena |
-| `arena_push(a, T)` | one zeroed `T` |
-| `arena_array(a, T, n)` | zeroed array of `n` elements |
+| `arena_create(capacity)` | new arena holding `capacity` bytes, or `NULL` |
+| `arena_destroy(a)` | free the arena and everything in it |
+| `arena_push(a, T)` | one zeroed `T`, or `NULL` |
+| `arena_array(a, T, n)` | zeroed array of `n` elements, or `NULL` |
 | `arena_push_nz`, `arena_array_nz` | same, without zeroing |
-| `arena_memdup(a, src, size)` | copy bytes into the arena |
-| `arena_position(a)` / `arena_pop_to(a, pos)` | save and rewind |
-| `arena_reset(a)` | free everything, keep the memory |
-| `arena_trim(a)` | return unused pages (paged only) |
+| `arena_memdup(a, src, size)` | copy `size` bytes into the arena, or `NULL` |
+| `arena_position(a)` | current position, to pass to `arena_pop_to` |
+| `arena_pop_to(a, pos)` | release everything allocated after `pos` |
+| `arena_reset(a)` | release all allocations, keep the arena |
+| `arena_trim(a)` | return unused pages to the OS; returns `0` on failure (no-op in the malloc backend) |
+
+Alignment padding counts against `capacity`.
 
 ## Examples
 
@@ -68,7 +85,7 @@ Tested on Windows 11 and Debian Linux. macOS and FreeBSD use the same virtual me
 
 - Allocations return `NULL` on failure.
 - Pointers become invalid after `arena_pop_to`, `arena_reset` or `arena_destroy`.
-- Results are aligned to 16 bytes; stricter alignment is not supported.
+- Results are aligned to 16 bytes by default (see `ARENA_ALIGN_POWER`).
 - Not thread-safe: use one arena per thread.
 
 ## Which backend?

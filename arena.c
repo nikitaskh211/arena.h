@@ -9,7 +9,12 @@
 #define MAX(a, b) (((a) > (b)) ? (a) : (b))
 
 #define ARENA_START_POSITION (sizeof(arena_t))
-#define ARENA_ALIGN 16
+
+#ifndef ARENA_ALIGN_POWER
+#define ARENA_ALIGN_POWER 4
+#endif
+
+#define ARENA_ALIGN ((size_t)1 << ARENA_ALIGN_POWER)
 
 #ifdef USE_PAGED_ARENAS
 
@@ -191,37 +196,6 @@ void *arena_push_impl(arena_t *arena, size_t size, int zeroed)
     return out;
 }
 
-void *arena_array_impl(arena_t *arena, size_t element_size, size_t count, int zeroed)
-{
-    if (element_size && count > SIZE_MAX / element_size)
-    {
-        return NULL;
-    }
-    return arena_push_impl(arena, count * element_size, zeroed);
-}
-
-size_t arena_position(const arena_t *arena)
-{
-    return arena->position;
-}
-
-static void arena_pop(arena_t *arena, size_t size)
-{
-    size = MIN(size, arena->position - ARENA_START_POSITION);
-    arena->position -= size;
-}
-
-void arena_pop_to(arena_t *arena, size_t position)
-{
-    size_t size = position < arena->position ? arena->position - position : 0;
-    arena_pop(arena, size);
-}
-
-void arena_reset(arena_t *arena)
-{
-    arena_pop_to(arena, ARENA_START_POSITION);
-}
-
 int arena_trim(arena_t *arena)
 {
     size_t keep = arena->position + arena->commit_size - 1;
@@ -314,6 +288,14 @@ void *arena_push_impl(arena_t *arena, size_t size, int zeroed)
     return out;
 }
 
+int arena_trim(arena_t *arena)
+{
+    (void)arena;
+    return 1;
+}
+
+#endif
+
 void *arena_array_impl(arena_t *arena, size_t element_size, size_t count, int zeroed)
 {
     if (element_size && count > SIZE_MAX / element_size)
@@ -344,11 +326,3 @@ void arena_reset(arena_t *arena)
 {
     arena_pop_to(arena, ARENA_START_POSITION);
 }
-
-int arena_trim(arena_t *arena)
-{
-    (void)arena;
-    return 1;
-}
-
-#endif
