@@ -70,6 +70,7 @@ static int os_memory_decommit(void *pointer, size_t size)
 
 static int os_memory_release(void *pointer, size_t size)
 {
+    (void)size;
     return VirtualFree(pointer, 0, MEM_RELEASE);
 }
 
