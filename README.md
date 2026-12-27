@@ -1,5 +1,7 @@
 # carena
 
+![tests](https://github.com/nikitaskh211/carena/actions/workflows/test.yml/badge.svg)
+
 A small arena (region-based) allocator in C11. Allocate many objects, free them all at once.
 
 ```c

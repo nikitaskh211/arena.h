@@ -1,0 +1,24 @@
+name: tests
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        backend: ["", "-DUSE_PAGED_ARENAS"]
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build
+        shell: bash
+        run: gcc -std=c11 -Wall -Wextra ${{ matrix.backend }} tests/arena_test.c arena.c -o arena_test
+
+      - name: Run
+        shell: bash
+        run: ./arena_test
