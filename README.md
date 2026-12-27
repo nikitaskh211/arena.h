@@ -2,7 +2,7 @@
 
 ![tests](https://github.com/nikitaskh211/carena/actions/workflows/test.yml/badge.svg)
 
-A small arena ([region-based](https://en.wikipedia.org/wiki/Region-based_memory_management)) allocator in C11. Allocate many objects, free them all at once.
+A small arena ([region-based](https://en.wikipedia.org/wiki/Region-based_memory_management)) allocator in C11. Allocate many objects, free them all at once. Two files, two backends (malloc or virtual memory), one API.
 
 ```c
 #include <stdio.h>
@@ -70,6 +70,12 @@ gcc -std=c11 -DARENA_ALIGN_POWER=5 main.c arena.c
 
 Alignment padding counts against `capacity`.
 
+## Limitations
+
+- Capacity is fixed at creation; the arena does not grow past it.
+- A single allocation cannot be freed or resized on its own.
+- One backend per build.
+
 ## Examples
 
 See the `examples/` directory. Build and run from the project root:
@@ -79,9 +85,16 @@ gcc -std=c11 examples/1_dynamic_hello_world.c arena.c -o example
 ./example
 ```
 
+## Tests
+
+```sh
+gcc -std=c11 tests/arena_test.c arena.c -o arena_test && ./arena_test
+gcc -std=c11 -DUSE_PAGED_ARENAS tests/arena_test.c arena.c -o arena_test && ./arena_test
+```
+
 ## Operating Systems
 
-Tested with GitHub Actions on different platforms. FreeBSD uses the same virtual memory code as Linux but have not been tested.
+Both backends are tested with GitHub Actions on Ubuntu, Windows, macOS and FreeBSD (in a virtual machine).
 
 ## Rules
 

@@ -22,3 +22,17 @@ jobs:
       - name: Run
         shell: bash
         run: ./arena_test
+
+  freebsd:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: vmactions/freebsd-vm@v1
+        with:
+          run: |
+            cc -std=c11 -Wall -Wextra tests/arena_test.c arena.c -o arena_test
+            ./arena_test
+            cc -std=c11 -Wall -Wextra -DUSE_PAGED_ARENAS tests/arena_test.c arena.c -o arena_test
+            ./arena_test
