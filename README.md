@@ -3,6 +3,7 @@
 A small arena (region-based) allocator in C11. Allocate many objects, free them all at once.
 
 ```c
+#include <stdio.h>
 #include <string.h>
 #include "arena.h"
 
@@ -14,6 +15,12 @@ int main(void)
 
     int *numbers = arena_array(arena, int, 100);              /* zeroed */
     char *name = arena_memdup(arena, "carena", strlen("carena") + 1);
+
+    if (numbers && name)
+    {
+        numbers[0] = 42;
+        printf("%s %d\n", name, numbers[0]);
+    }
 
     arena_destroy(arena); /* frees numbers and name */
     return 0;
@@ -43,6 +50,19 @@ Define the flag for every file in the build, not in a single source file.
 | `arena_position(a)` / `arena_pop_to(a, pos)` | save and rewind |
 | `arena_reset(a)` | free everything, keep the memory |
 | `arena_trim(a)` | return unused pages (paged only) |
+
+## Examples
+
+See the `examples/` directory. Build and run from the project root:
+
+```sh
+gcc -std=c11 examples/1_dynamic_hello_world.c arena.c -o example
+./example
+```
+
+## Operating Systems
+
+Tested on Windows 11 and Debian Linux. macOS and FreeBSD use the same virtual memory code as Linux but have not been tested.
 
 ## Rules
 
