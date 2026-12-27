@@ -194,7 +194,7 @@ void *paged_arena_array_impl(paged_arena_t *arena, size_t element_size, size_t c
     return paged_arena_push_impl(arena, count * element_size, zeroed);
 }
 
-size_t paged_arena_position(paged_arena_t *arena)
+size_t paged_arena_position(const paged_arena_t *arena)
 {
     return arena->position;
 }
@@ -320,7 +320,7 @@ void *generic_arena_array_impl(generic_arena_t *arena, size_t element_size, size
     return generic_arena_push_impl(arena, count * element_size, zeroed);
 }
 
-size_t generic_arena_position(generic_arena_t *arena)
+size_t generic_arena_position(const generic_arena_t *arena)
 {
     return arena->position;
 }
