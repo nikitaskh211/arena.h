@@ -2,7 +2,7 @@
 
 ![tests](https://github.com/nikitaskh211/carena/actions/workflows/test.yml/badge.svg)
 
-A small arena (region-based) allocator in C11. Allocate many objects, free them all at once.
+A small arena ([region-based](https://en.wikipedia.org/wiki/Region-based_memory_management)) allocator in C11. Allocate many objects, free them all at once.
 
 ```c
 #include <stdio.h>
