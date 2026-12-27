@@ -13,7 +13,7 @@ int main(void)
     if (!arena)
         return 1;
 
-    int *numbers = arena_array(arena, int, 100);              /* zeroed */
+    int *numbers = arena_array(arena, int, 100); /* zeroed */
     char *name = arena_memdup(arena, "carena", strlen("carena") + 1);
 
     if (numbers && name)
