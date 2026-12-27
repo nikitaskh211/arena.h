@@ -81,7 +81,7 @@ gcc -std=c11 examples/1_dynamic_hello_world.c arena.c -o example
 
 ## Operating Systems
 
-Tested on Windows 11 and Debian Linux. macOS and FreeBSD use the same virtual memory code as Linux but have not been tested.
+Tested with GitHub Actions on different platforms. FreeBSD uses the same virtual memory code as Linux but have not been tested.
 
 ## Rules
 
