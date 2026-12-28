@@ -10,14 +10,6 @@
 
 #define ARENA_START_POSITION (sizeof(arena_t))
 
-#ifndef ARENA_ALIGN_POWER
-#define ARENA_ALIGN_POWER 4
-#endif
-
-#define ARENA_ALIGN ((size_t)1 << ARENA_ALIGN_POWER)
-
-static_assert(ARENA_ALIGN_POWER >= 0 && ARENA_ALIGN_POWER < 31, "ARENA_ALIGN_POWER is out of range");
-
 #ifdef USE_PAGED_ARENAS
 
 #define ALIGN_UP_POW2(n, p) (((size_t)(n) + (size_t)(p) - 1) & (~((size_t)(p) - 1)))
@@ -167,14 +159,17 @@ void arena_destroy(arena_t *arena)
     }
 }
 
-void *arena_push_impl(arena_t *arena, size_t size, bool zeroed)
+void *arena_push_impl(arena_t *arena, size_t size, size_t alignment, bool zeroed)
 {
     size_t end = arena->reserve_size;
-    size_t aligned_position = ALIGN_UP_POW2(arena->position, ARENA_ALIGN);
-    if (aligned_position > end || size > end - aligned_position)
+    uintptr_t address = (uintptr_t)arena + arena->position;
+    size_t padding = (size_t)(0 - address) & (alignment - 1);
+    size_t available = end - arena->position;
+    if (padding > available || size > available - padding)
     {
         return nullptr;
     }
+    size_t aligned_position = arena->position + padding;
     size_t new_position = aligned_position + size;
     if (new_position > arena->commit_position)
     {
@@ -272,11 +267,11 @@ void arena_destroy(arena_t *arena)
     }
 }
 
-void *arena_push_impl(arena_t *arena, size_t size, bool zeroed)
+void *arena_push_impl(arena_t *arena, size_t size, size_t alignment, bool zeroed)
 {
     size_t end = ARENA_START_POSITION + arena->capacity;
     uintptr_t address = (uintptr_t)arena + arena->position;
-    size_t padding = (size_t)(0 - address) & (ARENA_ALIGN - 1);
+    size_t padding = (size_t)(0 - address) & (alignment - 1);
     size_t available = end - arena->position;
     if (padding > available || size > available - padding)
     {
@@ -302,13 +297,13 @@ bool arena_trim(arena_t *arena)
 
 #endif
 
-void *arena_array_impl(arena_t *arena, size_t element_size, size_t count, bool zeroed)
+void *arena_array_impl(arena_t *arena, size_t element_size, size_t alignment, size_t count, bool zeroed)
 {
     if (element_size && count > SIZE_MAX / element_size)
     {
         return nullptr;
     }
-    return arena_push_impl(arena, count * element_size, zeroed);
+    return arena_push_impl(arena, count * element_size, alignment, zeroed);
 }
 
 size_t arena_position(const arena_t *arena)
@@ -331,4 +326,19 @@ void arena_pop_to(arena_t *arena, size_t position)
 void arena_reset(arena_t *arena)
 {
     arena_pop_to(arena, ARENA_START_POSITION);
+}
+
+void *arena_memdup(arena_t *arena, const void *source, size_t size)
+{
+    void *copy = arena_array_impl(arena, sizeof(char), alignof(max_align_t), size, false);
+    if (copy && size)
+    {
+        const char *source_pointer = (const char *)source;
+        char *destination_pointer = (char *)copy;
+        for (size_t element = 0; element < size; ++element)
+        {
+            destination_pointer[element] = source_pointer[element];
+        }
+    }
+    return copy;
 }
