@@ -17,7 +17,7 @@ jobs:
 
       - name: Build
         shell: bash
-        run: gcc -std=c11 -Wall -Wextra ${{ matrix.backend }} tests/arena_test.c arena.c -o arena_test
+        run: gcc -std=c2x -Wall -Wextra ${{ matrix.backend }} tests/arena_test.c arena.c -o arena_test
 
       - name: Run
         shell: bash
@@ -32,7 +32,7 @@ jobs:
       - uses: vmactions/freebsd-vm@v1
         with:
           run: |
-            cc -std=c11 -Wall -Wextra tests/arena_test.c arena.c -o arena_test
+            cc -std=c2x -Wall -Wextra tests/arena_test.c arena.c -o arena_test
             ./arena_test
-            cc -std=c11 -Wall -Wextra -DUSE_PAGED_ARENAS tests/arena_test.c arena.c -o arena_test
+            cc -std=c2x -Wall -Wextra -DUSE_PAGED_ARENAS tests/arena_test.c arena.c -o arena_test
             ./arena_test

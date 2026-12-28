@@ -2,7 +2,7 @@
 
 ![tests](https://github.com/nikitaskh211/carena/actions/workflows/test.yml/badge.svg)
 
-A small arena ([region-based](https://en.wikipedia.org/wiki/Region-based_memory_management)) allocator in C11. Allocate many objects, free them all at once. Two files, two backends (malloc or virtual memory), one API.
+A small arena ([region-based](https://en.wikipedia.org/wiki/Region-based_memory_management)) allocator in C23 (previous [version](https://github.com/nikitaskh211/carena/releases/tag/v1.1.0) supports C11). Allocate many objects, free them all at once. Two files, two backends (malloc or virtual memory), one API.
 
 ```c
 #include <stdio.h>
@@ -34,11 +34,11 @@ int main(void)
 Copy `arena.h` and `arena.c` into your project and compile:
 
 ```sh
-gcc -std=c11 main.c arena.c                        # malloc backend
-gcc -std=c11 -DUSE_PAGED_ARENAS main.c arena.c     # virtual memory backend
+gcc -std=c2x main.c arena.c                        # malloc backend
+gcc -std=c2x -DUSE_PAGED_ARENAS main.c arena.c     # virtual memory backend
 ```
 
-Define `USE_PAGED_ARENAS` when compiling `arena.c`.
+Requires GCC or Clang with C23 support (older versions spell the flag `-std=c2x`). MSVC is not supported.
 
 ### Options
 
@@ -50,23 +50,23 @@ Set these when compiling `arena.c`:
 | `ARENA_DEFAULT_COMMIT` | `KiB(64)` | commit step of the paged backend |
 
 ```sh
-gcc -std=c11 -DARENA_ALIGN_POWER=5 main.c arena.c
+gcc -std=c2x -DARENA_ALIGN_POWER=5 main.c arena.c
 ```
 
 ## API
 
 | Call | What it does |
 |---|---|
-| `arena_create(capacity)` | new arena holding `capacity` bytes, or `NULL` |
+| `arena_create(capacity)` | new arena holding `capacity` bytes, or `nullptr` |
 | `arena_destroy(a)` | free the arena and everything in it |
-| `arena_push(a, T)` | one zeroed `T`, or `NULL` |
-| `arena_array(a, T, n)` | zeroed array of `n` elements, or `NULL` |
+| `arena_push(a, T)` | one zeroed `T`, or `nullptr` |
+| `arena_array(a, T, n)` | zeroed array of `n` elements, or `nullptr` |
 | `arena_push_nz`, `arena_array_nz` | same, without zeroing |
-| `arena_memdup(a, src, size)` | copy `size` bytes into the arena, or `NULL` |
+| `arena_memdup(a, src, size)` | copy `size` bytes into the arena, or `nullptr` |
 | `arena_position(a)` | current position, to pass to `arena_pop_to` |
 | `arena_pop_to(a, pos)` | release everything allocated after `pos` |
 | `arena_reset(a)` | release all allocations, keep the arena |
-| `arena_trim(a)` | return unused pages to the OS; returns `0` on failure (no-op in the malloc backend) |
+| `arena_trim(a)` | return unused pages to the OS; returns `false` on failure (no-op in the malloc backend) |
 
 Alignment padding counts against `capacity`.
 
@@ -81,15 +81,22 @@ Alignment padding counts against `capacity`.
 See the `examples/` directory. Build and run from the project root:
 
 ```sh
-gcc -std=c11 examples/1_dynamic_hello_world.c arena.c -o example
+gcc -std=c2x examples/1_dynamic_hello_world.c arena.c -o example
 ./example
 ```
 
 ## Tests
 
+Generic version:
 ```sh
-gcc -std=c11 tests/arena_test.c arena.c -o arena_test && ./arena_test
-gcc -std=c11 -DUSE_PAGED_ARENAS tests/arena_test.c arena.c -o arena_test && ./arena_test
+gcc -std=c2x tests/arena_test.c arena.c -o arena_test
+./arena_test
+```
+
+Paged version:
+```sh
+gcc -std=c2x -DUSE_PAGED_ARENAS tests/arena_test.c arena.c -o arena_test
+./arena_test
 ```
 
 ## Operating Systems
@@ -98,7 +105,7 @@ Both backends are tested with GitHub Actions on Ubuntu, Windows, macOS and FreeB
 
 ## Rules
 
-- Allocations return `NULL` on failure.
+- Allocations return `nullptr` on failure.
 - Pointers become invalid after `arena_pop_to`, `arena_reset` or `arena_destroy`.
 - Results are aligned to 16 bytes by default (see `ARENA_ALIGN_POWER`).
 - Not thread-safe: use one arena per thread.

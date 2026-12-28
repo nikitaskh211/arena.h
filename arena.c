@@ -16,6 +16,8 @@
 
 #define ARENA_ALIGN ((size_t)1 << ARENA_ALIGN_POWER)
 
+static_assert(ARENA_ALIGN_POWER >= 0 && ARENA_ALIGN_POWER < 31, "ARENA_ALIGN_POWER is out of range");
+
 #ifdef USE_PAGED_ARENAS
 
 #define ALIGN_UP_POW2(n, p) (((size_t)(n) + (size_t)(p) - 1) & (~((size_t)(p) - 1)))
@@ -60,7 +62,7 @@ static void *os_memory_reserve(size_t size)
 static int os_memory_commit(void *pointer, size_t size)
 {
     void *out = VirtualAlloc(pointer, size, MEM_COMMIT, PAGE_READWRITE);
-    return out != NULL;
+    return out != nullptr;
 }
 
 static int os_memory_decommit(void *pointer, size_t size)
@@ -87,7 +89,7 @@ static int os_get_page_size(void)
 static void *os_memory_reserve(size_t size)
 {
     void *out = mmap(NULL, size, PROT_NONE, MAP_PRIVATE | MAP_ANON, -1, 0);
-    return out == MAP_FAILED ? NULL : out;
+    return out == MAP_FAILED ? nullptr : out;
 }
 
 static int os_memory_commit(void *pointer, size_t size)
@@ -116,12 +118,12 @@ static arena_t *arena_create_impl(size_t reserve_size, size_t commit_size)
 {
     if (reserve_size == 0 || commit_size == 0)
     {
-        return NULL;
+        return nullptr;
     }
     size_t page_size = (size_t)os_get_page_size();
     if (reserve_size > SIZE_MAX - ARENA_START_POSITION - page_size)
     {
-        return NULL;
+        return nullptr;
     }
     reserve_size = ALIGN_UP_POW2(ARENA_START_POSITION + reserve_size, page_size);
     commit_size = MIN(commit_size, reserve_size);
@@ -138,12 +140,12 @@ static arena_t *arena_create_impl(size_t reserve_size, size_t commit_size)
     arena_t *arena = os_memory_reserve(reserve_size);
     if (!arena)
     {
-        return NULL;
+        return nullptr;
     }
     if (!os_memory_commit(arena, commit_size))
     {
         os_memory_release(arena, reserve_size);
-        return NULL;
+        return nullptr;
     }
     arena->reserve_size = reserve_size;
     arena->commit_size = commit_size;
@@ -152,7 +154,10 @@ static arena_t *arena_create_impl(size_t reserve_size, size_t commit_size)
     return arena;
 }
 
-arena_t *arena_create(size_t size) { return arena_create_impl((size), ARENA_DEFAULT_COMMIT); }
+arena_t *arena_create(size_t size)
+{
+    return arena_create_impl((size), ARENA_DEFAULT_COMMIT);
+}
 
 void arena_destroy(arena_t *arena)
 {
@@ -162,13 +167,13 @@ void arena_destroy(arena_t *arena)
     }
 }
 
-void *arena_push_impl(arena_t *arena, size_t size, int zeroed)
+void *arena_push_impl(arena_t *arena, size_t size, bool zeroed)
 {
     size_t end = arena->reserve_size;
     size_t aligned_position = ALIGN_UP_POW2(arena->position, ARENA_ALIGN);
     if (aligned_position > end || size > end - aligned_position)
     {
-        return NULL;
+        return nullptr;
     }
     size_t new_position = aligned_position + size;
     if (new_position > arena->commit_position)
@@ -181,7 +186,7 @@ void *arena_push_impl(arena_t *arena, size_t size, int zeroed)
         size_t commit_size = new_commit_position - arena->commit_position;
         if (!os_memory_commit(memory, commit_size))
         {
-            return NULL;
+            return nullptr;
         }
         arena->commit_position = new_commit_position;
     }
@@ -197,21 +202,21 @@ void *arena_push_impl(arena_t *arena, size_t size, int zeroed)
     return out;
 }
 
-int arena_trim(arena_t *arena)
+bool arena_trim(arena_t *arena)
 {
     size_t keep = arena->position + arena->commit_size - 1;
     keep -= keep % arena->commit_size;
     if (keep >= arena->commit_position)
     {
-        return 1;
+        return true;
     }
     unsigned char *memory = (unsigned char *)arena + keep;
     if (!os_memory_decommit(memory, arena->commit_position - keep))
     {
-        return 0;
+        return false;
     }
     arena->commit_position = keep;
-    return 1;
+    return true;
 }
 
 #else
@@ -235,7 +240,7 @@ arena_t *arena_create(size_t capacity)
 {
     if (capacity == 0 || capacity > SIZE_MAX - ARENA_START_POSITION)
     {
-        return NULL;
+        return nullptr;
     }
     /**
      * Memory layout of the 'arena' byte-array:
@@ -249,7 +254,7 @@ arena_t *arena_create(size_t capacity)
     arena_t *arena = (arena_t *)malloc(ARENA_START_POSITION + capacity);
     if (!arena)
     {
-        return NULL;
+        return nullptr;
     }
     else
     {
@@ -267,7 +272,7 @@ void arena_destroy(arena_t *arena)
     }
 }
 
-void *arena_push_impl(arena_t *arena, size_t size, int zeroed)
+void *arena_push_impl(arena_t *arena, size_t size, bool zeroed)
 {
     size_t end = ARENA_START_POSITION + arena->capacity;
     uintptr_t address = (uintptr_t)arena + arena->position;
@@ -275,7 +280,7 @@ void *arena_push_impl(arena_t *arena, size_t size, int zeroed)
     size_t available = end - arena->position;
     if (padding > available || size > available - padding)
     {
-        return NULL;
+        return nullptr;
     }
     unsigned char *out = (unsigned char *)arena + arena->position + padding;
     arena->position += padding + size;
@@ -289,19 +294,19 @@ void *arena_push_impl(arena_t *arena, size_t size, int zeroed)
     return out;
 }
 
-int arena_trim(arena_t *arena)
+bool arena_trim(arena_t *arena)
 {
     (void)arena;
-    return 1;
+    return true;
 }
 
 #endif
 
-void *arena_array_impl(arena_t *arena, size_t element_size, size_t count, int zeroed)
+void *arena_array_impl(arena_t *arena, size_t element_size, size_t count, bool zeroed)
 {
     if (element_size && count > SIZE_MAX / element_size)
     {
-        return NULL;
+        return nullptr;
     }
     return arena_push_impl(arena, count * element_size, zeroed);
 }
